@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공과금 매니저 · 독일 연간 정산형 Bento UI 시안</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-canvas: #f3f5f8;
+            --bg-desktop: #e6ebf2;
+            --surface: #ffffff;
+            --surface-muted: #f8fafc;
+            --border: #e5e9f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-tertiary: #94a3b8;
+            --primary: #2563eb;
+            --primary-soft: #eff6ff;
+
+            --water: #0ea5e9;
+            --water-soft: #e0f2fe;
+            --elec: #f59e0b;
+            --elec-soft: #fef3c7;
+            --gas: #ef4444;
+            --gas-soft: #fee2e2;
+
+            --ok: #10b981;
+            --ok-bg: #ecfdf5;
+            --warn: #f59e0b;
+            --warn-bg: #fffbeb;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+
+            --radius-xl: 22px;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
+            --shadow-hero: 0 14px 30px rgba(15, 23, 42, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-desktop);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Preview Toolbar */
+        .preview-toolbar {
+            width: 100%;
+            max-width: 980px;
+            margin: 14px auto 10px;
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .preview-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .preview-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .seg-btn {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .seg-btn.active {
+            background: var(--text-primary);
+            color: #fff;
+            border-color: var(--text-primary);
+        }
+
+        /* App Shell */
+        .device-stage {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 8px 16px 24px;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 410px;
+            height: 824px;
+            max-height: calc(100vh - 96px);
+            background: var(--bg-canvas);
+            border-radius: 38px;
+            border: 8px solid #0f172a;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            transition: max-width 0.25s ease, border-radius 0.25s ease;
+        }
+
+        .app-shell.wide-mode {
+            max-width: 980px;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+        }
+
+        @media (max-width: 520px) {
+            .preview-toolbar { display: none; }
+            .device-stage { padding: 0; }
+            .app-shell {
+                max-width: 100%;
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: rgba(243, 245, 248, 0.88);
+            backdrop-filter: blur(12px);
+            padding: 16px 18px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .top-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .top-sub {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.03em;
+        }
+
+        .top-title {
+            font-size: 20px;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .month-pill {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+
+        .circle-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Scrollable Area */
+        .main-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px 16px 96px;
+        }
+
+        .main-scroll::-webkit-scrollbar { width: 5px; }
+        .main-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 99px;
+        }
+
+        .view { display: none; }
+        .view.active {
+            display: block;
+            animation: fadeUp 0.22s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hero Card: Annual Electricity Contract Monitor */
+        .hero-card {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #172554 100%);
+            color: #ffffff;
+            border-radius: var(--radius-xl);
+            padding: 18px;
+            box-shadow: var(--shadow-hero);
+            margin-bottom: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-card::after {
+            content: "";
+            position: absolute;
+            right: -35px;
+            top: -35px;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.28), transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-card.gas-theme::after {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.30), transparent 70%);
+        }
+
+        .hero-card.water-theme::after {
+            background: radial-gradient(circle, rgba(14, 165, 233, 0.32), transparent 70%);
+        }
+
+        .hero-switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .hero-seg {
+            display: inline-flex;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .hero-seg-btn {
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .hero-seg-btn.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .hero-provider {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .tarif-chip-dark {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #fde68a;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .pace-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .pace-badge.ok {
+            background: rgba(16, 185, 129, 0.22);
+            color: #6ee7b7;
+        }
+
+        .pace-badge.warn {
+            background: rgba(245, 158, 11, 0.24);
+            color: #fcd34d;
+        }
+
+        .pace-badge.danger {
+            background: rgba(239, 68, 68, 0.24);
+            color: #fca5a5;
+        }
+
+        .hero-kwh-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .hero-kwh {
+            font-size: 31px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0;
+        }
+
+        .hero-contract {
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        .hero-caption {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.72);
+            margin-bottom: 12px;
+        }
+
+        /* Progress Bar with Pace Marker */
+        .contract-bar-box {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 11px 12px;
+            margin-bottom: 12px;
+        }
+
+        .bar-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 7px;
+        }
+
+        .bar-track {
+            position: relative;
+            height: 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #34d399);
+            transition: width 0.35s ease;
+        }
+
+        .pace-marker {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            width: 2px;
+            background: #fde68a;
+            box-shadow: 0 0 6px rgba(253, 230, 138, 0.9);
+        }
+
+        .pace-note {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.65);
+            margin-top: 6px;
+        }
+
+        .hero-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .hero-stat {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 8px 10px;
+        }
+
+        .hero-stat span {
+            display: block;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.62);
+            margin-bottom: 3px;
+        }
+
+        .hero-stat strong {
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* Bento Grid */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .wide-mode .bento-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .bento-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .bento-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+        }
+
+        .bento-card.span-2 {
+            grid-column: span 2;
+        }
+
+        .wide-mode .bento-card.span-2 {
+            grid-column: span 1;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .util-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .util-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .util-icon.water { background: var(--water-soft); color: var(--water); }
+        .util-icon.elec { background: var(--elec-soft); color: var(--elec); }
+        .util-icon.gas { background: var(--gas-soft); color: var(--gas); }
+
+        .provider-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .tarif-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .delta-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .delta-pill.up { background: var(--danger-bg); color: var(--danger); }
+        .delta-pill.down { background: var(--ok-bg); color: var(--ok); }
+
+        .metric-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .metric-val {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+
+        .metric-unit {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-left: 2px;
+        }
+
+        .metric-ytd {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .sparkline {
+            width: 72px;
+            height: 30px;
+            flex-shrink: 0;
+        }
+
+        .mini-bar-track {
+            height: 5px;
+            border-radius: 999px;
+            background: #eef2f6;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .mini-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        .split-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .mini-pill {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: var(--surface-muted);
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+
+        /* Contract & Tarif Directory Card */
+        .section-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 15px 16px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 14px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .section-sub {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            font-weight: 600;
+        }
+
+        .contract-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .contract-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--surface-muted);
+            border: 1px solid #eef2f6;
+        }
+
+        .contract-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .contract-meta strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .contract-meta span {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .contract-right {
+            text-align: right;
+        }
+
+        .contract-right strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .contract-right span {
+            font-size: 10px;
+            color: var(--text-tertiary);
+            font-weight: 600;
+        }
+
+        /* Haus vs Praxis Bar */
+        .stacked-bar {
+            height: 11px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            overflow: hidden;
+            display: flex;
+            gap: 2px;
+            margin-bottom: 10px;
+        }
+
+        .legend-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        /* Charts View */
+        .segment-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .chip-strip {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+        }
+
+        .chip-btn {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .chip-btn.active {
+            background: var(--text-primary);
+            color: #fff;
+            border-color: var(--text-primary);
+        }
+
+        .mode-switch {
+            display: inline-flex;
+            background: #e2e8f0;
+            padding: 3px;
+            border-radius: 999px;
+        }
+
+        .mode-switch button {
+            border: none;
+            background: transparent;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .mode-switch button.active {
+            background: var(--surface);
+            color: var(--text-primary);
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+        }
+
+        .chart-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: var(--shadow-card);
+            height: 300px;
+            margin-bottom: 12px;
+        }
+
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .kpi-mini {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+        }
+
+        .kpi-mini span {
+            display: block;
+            font-size: 11px;
+            color: var(--text-tertiary);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .kpi-mini strong {
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        /* Data View */
+        .timeline-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .month-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .month-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .month-name {
+            font-size: 15px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        .month-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .m-cell {
+            background: var(--surface-muted);
+            border-radius: 10px;
+            padding: 8px 9px;
+        }
+
+        .m-cell-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-tertiary);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 3px;
+        }
+
+        .m-cell-val {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .m-cell-sub {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* Settings View */
+        .setting-group {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 15px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 12px;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--surface-muted);
+        }
+
+        .setting-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .setting-label {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .setting-hint {
+            font-size: 11px;
+            color: var(--text-tertiary);
+        }
+
+        .text-input, .num-input, .select-input {
+            padding: 7px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-muted);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .text-input { width: 155px; }
+        .num-input { width: 105px; text-align: right; }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 74px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            border-top: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            align-items: center;
+            padding: 0 8px 8px;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-tertiary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-family: inherit;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 0;
+        }
+
+        .nav-btn.active { color: var(--primary); }
+        .nav-btn .material-icons-round { font-size: 22px; }
+
+        .scan-fab-wrap {
+            display: flex;
+            justify-content: center;
+            margin-top: -22px;
+        }
+
+        .scan-fab {
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            border: none;
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: #fff;
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Sheet */
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: flex-end;
+            padding: 12px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .bottom-sheet {
+            width: 100%;
+            background: var(--surface);
+            border-radius: 24px;
+            padding: 18px;
+            box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.2);
+        }
+
+        .sheet-handle {
+            width: 36px;
+            height: 4px;
+            border-radius: 99px;
+            background: #cbd5e1;
+            margin: 0 auto 14px;
+        }
+
+        .sheet-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .sheet-tile {
+            border: 1px solid var(--border);
+            background: var(--surface-muted);
+            border-radius: 16px;
+            padding: 14px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .sheet-tile strong {
+            display: block;
+            font-size: 13px;
+            margin: 6px 0 2px;
+        }
+
+        .sheet-tile span {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="preview-toolbar">
+        <div class="preview-badge">
+            <span class="dot"></span>
+            <span>디자인 시안 · 독일 연간 계약(Abschlag / Jahresabrechnung) 맞춤 Bento UI</span>
+        </div>
+        <div class="toolbar-actions">
+            <button class="seg-btn active" id="btnPhoneView" onclick="setViewport('phone')">
+                <span class="material-icons-round" style="font-size:15px;">smartphone</span> 모바일 뷰
+            </button>
+            <button class="seg-btn" id="btnWideView" onclick="setViewport('wide')">
+                <span class="material-icons-round" style="font-size:15px;">desktop_windows</span> 넓은 화면
+            </button>
+            <button class="seg-btn" onclick="cycleMonth()">
+                <span class="material-icons-round" style="font-size:15px;">calendar_month</span> 기준 월 변경
+            </button>
+        </div>
+    </div>
+
+    <div class="device-stage">
+        <div class="app-shell" id="appShell">
+            <!-- Top App Bar -->
+            <header class="top-bar">
+                <div class="top-title-group">
+                    <span class="top-sub">JAHRESVERBRAUCH MONITOR</span>
+                    <h1 class="top-title" id="headerTitle">연간 사용량 & 계약</h1>
+                </div>
+                <div class="top-actions">
+                    <button class="month-pill" onclick="cycleMonth()" title="다른 월 기준으로 누적 진행률 확인">
+                        <span id="selectedMonthLabel">2025-12</span>
+                        <span class="material-icons-round" style="font-size:16px;">expand_more</span>
+                    </button>
+                    <button class="circle-btn" onclick="renderAll()">
+                        <span class="material-icons-round" style="font-size:18px;">refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="main-scroll">
+                <!-- 1. DASHBOARD VIEW -->
+                <section id="view-dashboard" class="view active">
+                    <!-- Hero: Annual Electricity / Gas / Water Monitor -->
+                    <div class="hero-card" id="heroCard">
+                        <div class="hero-switch-row">
+                            <div class="hero-seg">
+                                <button class="hero-seg-btn active" id="heroTabElec" onclick="setHeroUtility('electricity')">
+                                    <span class="material-icons-round" style="font-size:14px; color:#f59e0b;">bolt</span> 전기
+                                </button>
+                                <button class="hero-seg-btn" id="heroTabGas" onclick="setHeroUtility('gas')">
+                                    <span class="material-icons-round" style="font-size:14px; color:#ef4444;">local_fire_department</span> 가스
+                                </button>
+                                <button class="hero-seg-btn" id="heroTabWater" onclick="setHeroUtility('water')">
+                                    <span class="material-icons-round" style="font-size:14px; color:#0ea5e9;">water_drop</span> 수도
+                                </button>
+                            </div>
+                            <span class="pace-badge ok" id="heroPaceBadge">적정 페이스</span>
+                        </div>
+
+                        <div class="hero-top">
+                            <div class="hero-provider">
+                                <span class="material-icons-round" id="heroUtilIcon" style="font-size:17px; color:#fbbf24;">bolt</span>
+                                <span id="heroProvider">Vattenfall Europe</span>
+                                <span class="tarif-chip-dark" id="heroTarif">Natur12 Strom</span>
+                            </div>
+                        </div>
+
+                        <div class="hero-kwh-row">
+                            <p class="hero-kwh" id="heroYtdValue">3,244.5 kWh</p>
+                            <span class="hero-contract" id="heroContractCap">/ 3,500 kWh 계약</span>
+                        </div>
+                        <div class="hero-caption" id="heroCaption">2025년 누적 사용량 (Haus 기준) · 월 선납금 €95</div>
+
+                        <div class="contract-bar-box">
+                            <div class="bar-labels">
+                                <span id="heroPctLabel">계약 대비 92.7% 사용</span>
+                                <span id="heroPaceTargetLabel">12월 기준 표준 100.0%</span>
+                            </div>
+                            <div class="bar-track">
+                                <div class="bar-fill" id="heroBarFill" style="width: 92.7%;"></div>
+                                <div class="pace-marker" id="heroPaceMarker" style="left: 100%;" title="현재 경과 월 기준 적정 페이스"></div>
+                            </div>
+                            <div class="pace-note">
+                                <span id="contractMinLabel">0 kWh</span>
+                                <span id="paceMarkerText">▲ 경과 기간 적정선</span>
+                                <span id="contractMaxLabel">3,500 kWh</span>
+                            </div>
+                        </div>
+
+                        <div class="hero-stats-grid">
+                            <div class="hero-stat">
+                                <span id="heroStat1Label">잔여 계약량</span>
+                                <strong id="heroRemaining">255.5 kWh</strong>
+                            </div>
+                            <div class="hero-stat">
+                                <span id="heroStat2Label">연말 예상 (페이스)</span>
+                                <strong id="heroProjected">3,245 kWh</strong>
+                            </div>
+                            <div class="hero-stat">
+                                <span id="heroStat3Label">정산 예측</span>
+                                <strong id="heroSettlement">환급 예상</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Utility Bento Cards (Company + Tarif + Usage + YTD) -->
+                    <div class="bento-grid">
+                        <!-- Electricity Bento -->
+                        <div class="bento-card span-2" onclick="openChartFor('electricity')">
+                            <div class="card-head">
+                                <div class="util-wrap">
+                                    <span class="util-icon elec"><span class="material-icons-round" style="font-size:18px;">bolt</span></span>
+                                    <div>
+                                        <div class="provider-title" id="cardElecProvider">Vattenfall Europe</div>
+                                        <div class="tarif-sub" id="cardElecTarif">전기 · Natur12 Strom · 월 €95</div>
+                                    </div>
+                                </div>
+                                <span class="delta-pill down" id="elecDelta">0.0%</span>
+                            </div>
+                            <div class="metric-row">
+                                <div>
+                                    <div class="metric-val"><span id="elecMonthVal">265.1</span><span class="metric-unit">kWh (당월 Haus)</span></div>
+                                    <div class="metric-ytd" id="elecYtdSub">Haus 누적 3,244.5 kWh · Praxis 누적 2,843.4 kWh</div>
+                                </div>
+                                <svg class="sparkline" id="sparkElec" viewBox="0 0 72 30"></svg>
+                            </div>
+                            <div class="split-pills">
+                                <span class="mini-pill" id="elecHausPill">Haus 당월 265.1 kWh</span>
+                                <span class="mini-pill" id="elecPraxisPill">Praxis 당월 241.9 kWh</span>
+                            </div>
+                        </div>
+
+                        <!-- Gas Bento -->
+                        <div class="bento-card" onclick="openChartFor('gas')">
+                            <div class="card-head">
+                                <div class="util-wrap">
+                                    <span class="util-icon gas"><span class="material-icons-round" style="font-size:18px;">local_fire_department</span></span>
+                                    <div>
+                                        <div class="provider-title" id="cardGasProvider">GASAG</div>
+                                        <div class="tarif-sub" id="cardGasTarif">Erdgas Fix</div>
+                                    </div>
+                                </div>
+                                <span class="delta-pill down" id="gasDelta">0.0%</span>
+                            </div>
+                            <div class="metric-row">
+                                <div>
+                                    <div class="metric-val"><span id="gasMonthVal">308.4</span><span class="metric-unit">m³</span></div>
+                                    <div class="metric-ytd" id="gasYtdSub">연간 누적 2,160.8 m³</div>
+                                </div>
+                                <svg class="sparkline" id="sparkGas" viewBox="0 0 72 30"></svg>
+                            </div>
+                            <div class="mini-bar-track">
+                                <div class="mini-bar-fill" id="gasYtdBar" style="width: 72%; background: var(--gas);"></div>
+                            </div>
+                            <div class="split-pills">
+                                <span class="mini-pill" id="gasAbschlagPill">월 Abschlag €180</span>
+                            </div>
+                        </div>
+
+                        <!-- Water Bento -->
+                        <div class="bento-card" onclick="openChartFor('water')">
+                            <div class="card-head">
+                                <div class="util-wrap">
+                                    <span class="util-icon water"><span class="material-icons-round" style="font-size:18px;">water_drop</span></span>
+                                    <div>
+                                        <div class="provider-title" id="cardWaterProvider">BWB (수도)</div>
+                                        <div class="tarif-sub" id="cardWaterTarif">Standardtarif</div>
+                                    </div>
+                                </div>
+                                <span class="delta-pill down" id="waterDelta">0.0%</span>
+                            </div>
+                            <div class="metric-row">
+                                <div>
+                                    <div class="metric-val"><span id="waterMonthVal">12.3</span><span class="metric-unit">m³</span></div>
+                                    <div class="metric-ytd" id="waterYtdSub">연간 누적 132.2 m³</div>
+                                </div>
+                                <svg class="sparkline" id="sparkWater" viewBox="0 0 72 30"></svg>
+                            </div>
+                            <div class="mini-bar-track">
+                                <div class="mini-bar-fill" id="waterYtdBar" style="width: 88%; background: var(--water);"></div>
+                            </div>
+                            <div class="split-pills">
+                                <span class="mini-pill" id="waterSubPill">Blau 0.09 · Rot 0.07</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Provider & Tarif Contract Summary -->
+                    <div class="section-card">
+                        <div class="section-head">
+                            <h3 class="section-title">공급사 · Tarif · 월 납부금 (Abschlag)</h3>
+                            <button class="seg-btn" style="padding:4px 10px; font-size:11px;" onclick="switchTab('settings')">수정</button>
+                        </div>
+                        <div class="contract-list">
+                            <div class="contract-row">
+                                <div class="contract-left">
+                                    <span class="util-icon elec"><span class="material-icons-round" style="font-size:17px;">bolt</span></span>
+                                    <div class="contract-meta">
+                                        <strong id="dirElecName">Vattenfall Europe · Natur12 Strom</strong>
+                                        <span id="dirElecDetail">계약 3,500 kWh/년 · 누적 3,244.5 kWh</span>
+                                    </div>
+                                </div>
+                                <div class="contract-right">
+                                    <strong id="dirElecAbschlag">€ 95 / 월</strong>
+                                    <span>Abschlag</span>
+                                </div>
+                            </div>
+
+                            <div class="contract-row">
+                                <div class="contract-left">
+                                    <span class="util-icon gas"><span class="material-icons-round" style="font-size:17px;">local_fire_department</span></span>
+                                    <div class="contract-meta">
+                                        <strong id="dirGasName">GASAG · Erdgas Fix 12</strong>
+                                        <span id="dirGasDetail">기준 2,500 m³/년 · 누적 2,160.8 m³</span>
+                                    </div>
+                                </div>
+                                <div class="contract-right">
+                                    <strong id="dirGasAbschlag">€ 180 / 월</strong>
+                                    <span>Abschlag</span>
+                                </div>
+                            </div>
+
+                            <div class="contract-row">
+                                <div class="contract-left">
+                                    <span class="util-icon water"><span class="material-icons-round" style="font-size:17px;">water_drop</span></span>
+                                    <div class="contract-meta">
+                                        <strong id="dirWaterName">Berliner Wasserbetriebe · Standard</strong>
+                                        <span id="dirWaterDetail">기준 140 m³/년 · 누적 132.2 m³</span>
+                                    </div>
+                                </div>
+                                <div class="contract-right">
+                                    <strong id="dirWaterAbschlag">€ 55 / 월</strong>
+                                    <span>Abschlag</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Haus vs Praxis Split -->
+                    <div class="section-card">
+                        <div class="section-head">
+                            <h3 class="section-title">연간 누적 전력 비율 (Haus vs Praxis)</h3>
+                            <span class="section-sub" id="ratioHeaderSub">총 6,087.9 kWh</span>
+                        </div>
+                        <div class="stacked-bar">
+                            <div id="segHaus" style="width: 53.3%; background: #2563eb;"></div>
+                            <div id="segPraxis" style="width: 46.7%; background: #f59e0b;"></div>
+                        </div>
+                        <div class="legend-row">
+                            <span class="legend-item">
+                                <span class="legend-dot" style="background:#2563eb;"></span>
+                                <span id="legendHaus">Haus 53.3% (3,244.5 kWh)</span>
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-dot" style="background:#f59e0b;"></span>
+                                <span id="legendPraxis">Praxis 46.7% (2,843.4 kWh)</span>
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. CHARTS VIEW -->
+                <section id="view-charts" class="view">
+                    <div class="segment-row">
+                        <div class="chip-strip">
+                            <button class="chip-btn active" data-type="electricity" onclick="setChartType('electricity', this)">전기</button>
+                            <button class="chip-btn" data-type="gas" onclick="setChartType('gas', this)">가스</button>
+                            <button class="chip-btn" data-type="water" onclick="setChartType('water', this)">수도</button>
+                        </div>
+                        <div class="mode-switch">
+                            <button class="active" id="modeCumBtn" onclick="setChartMode('cumulative')">계약 누적</button>
+                            <button id="modeMonthBtn" onclick="setChartMode('monthly')">월별</button>
+                        </div>
+                    </div>
+
+                    <div class="chart-box">
+                        <canvas id="bentoChart"></canvas>
+                    </div>
+
+                    <div class="kpi-strip">
+                        <div class="kpi-mini">
+                            <span>연간 누적</span>
+                            <strong id="kpiSum">--</strong>
+                        </div>
+                        <div class="kpi-mini">
+                            <span>계약/기준량</span>
+                            <strong id="kpiContract">--</strong>
+                        </div>
+                        <div class="kpi-mini">
+                            <span>잔여 / 차이</span>
+                            <strong id="kpiRemain">--</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. DATA VIEW -->
+                <section id="view-data" class="view">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">2025년 월별 검침 & 전기 계약 누적률</span>
+                    </div>
+                    <div class="timeline-list" id="timelineList"></div>
+                </section>
+
+                <!-- 4. SETTINGS VIEW -->
+                <section id="view-settings" class="view">
+                    <div class="setting-group">
+                        <div class="section-head" style="margin-bottom:6px;">
+                            <h3 class="section-title">전기 계약 (Strom Tarif & 한도)</h3>
+                            <span class="section-sub">실시간 반영</span>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">전기 회사명</div>
+                            <input class="text-input" type="text" id="inElecProvider" value="Vattenfall Europe" oninput="updateSettings()">
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">Tarif 이름</div>
+                            <input class="text-input" type="text" id="inElecTarif" value="Natur12 Strom" oninput="updateSettings()">
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">연간 계약 사용량 (kWh)</div>
+                                <div class="setting-hint">모니터링 목표치</div>
+                            </div>
+                            <input class="num-input" type="number" step="100" id="inElecContract" value="3500" oninput="updateSettings()">
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">계약 적용 계량기</div>
+                                <div class="setting-hint">Haus 단독 또는 합산</div>
+                            </div>
+                            <select class="select-input" id="inElecScope" onchange="updateSettings()">
+                                <option value="haus" selected>Haus 단독</option>
+                                <option value="total">Haus + Praxis 합산</option>
+                            </select>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">월 Abschlag (€)</div>
+                            <input class="num-input" type="number" step="5" id="inElecAbschlag" value="95" oninput="updateSettings()">
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <div class="section-head" style="margin-bottom:6px;">
+                            <h3 class="section-title">가스 · 수도 계약 정보</h3>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">가스 회사명</div>
+                            <input class="text-input" type="text" id="inGasProvider" value="GASAG" oninput="updateSettings()">
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">가스 Tarif</div>
+                            <input class="text-input" type="text" id="inGasTarif" value="Erdgas Fix 12" oninput="updateSettings()">
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">가스 연간 기준 / Abschlag</div>
+                            <div style="display:flex; gap:6px;">
+                                <input class="num-input" style="width:76px;" type="number" id="inGasContract" value="2500" oninput="updateSettings()">
+                                <input class="num-input" style="width:66px;" type="number" id="inGasAbschlag" value="180" oninput="updateSettings()">
+                            </div>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">수도 회사명</div>
+                            <input class="text-input" type="text" id="inWaterProvider" value="Berliner Wasserbetriebe" oninput="updateSettings()">
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-label">수도 Tarif</div>
+                            <input class="text-input" type="text" id="inWaterTarif" value="Standardtarif" oninput="updateSettings()">
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">수도 목표 기준 / 월 Abschlag (€)</div>
+                                <div class="setting-hint" id="waterPrevAutoHint">계약량 없음 · 전년(2024) 실적 125.9 m³ 자동 적용</div>
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <span class="mini-pill" id="waterAutoTargetBadge" style="background:var(--water-soft); color:#0369a1;">전년 125.9 m³</span>
+                                <input class="num-input" style="width:66px;" type="number" id="inWaterAbschlag" value="55" oninput="updateSettings()">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Bottom Navigation -->
+            <nav class="bottom-nav">
+                <button class="nav-btn active" data-view="dashboard" onclick="switchTab('dashboard', this)">
+                    <span class="material-icons-round">grid_view</span>
+                    <span>계약현황</span>
+                </button>
+                <button class="nav-btn" data-view="charts" onclick="switchTab('charts', this)">
+                    <span class="material-icons-round">insights</span>
+                    <span>누적추이</span>
+                </button>
+                <div class="scan-wrap">
+                    <button class="scan-fab" title="OCR 검침 스캔" onclick="toggleOcrSheet(true)">
+                        <span class="material-icons-round">qr_code_scanner</span>
+                    </button>
+                </div>
+                <button class="nav-btn" data-view="data" onclick="switchTab('data', this)">
+                    <span class="material-icons-round">receipt_long</span>
+                    <span>검침기록</span>
+                </button>
+                <button class="nav-btn" data-view="settings" onclick="switchTab('settings', this)">
+                    <span class="material-icons-round">tune</span>
+                    <span>계약설정</span>
+                </button>
+            </nav>
+
+            <!-- OCR Sheet -->
+            <div class="modal-backdrop" id="ocrSheet" onclick="if(event.target===this) toggleOcrSheet(false)">
+                <div class="bottom-sheet">
+                    <div class="sheet-handle"></div>
+                    <div class="section-head" style="margin-bottom:4px;">
+                        <h3 class="section-title">계량기 OCR 검침 입력</h3>
+                        <button class="circle-btn" onclick="toggleOcrSheet(false)">
+                            <span class="material-icons-round" style="font-size:18px;">close</span>
+                        </button>
+                    </div>
+                    <p style="margin:0; font-size:12px; color:var(--text-secondary);">사진을 촬영해 계량기 숫자를 입력하면 연간 계약 대비 사용량이 즉시 갱신됩니다.</p>
+                    <div class="sheet-actions">
+                        <button class="sheet-tile" onclick="toggleOcrSheet(false); switchTab('data');">
+                            <span class="util-icon elec"><span class="material-icons-round">bolt</span></span>
+                            <strong>전기 (Strom)</strong>
+                            <span>Haus / Praxis</span>
+                        </button>
+                        <button class="sheet-tile" onclick="toggleOcrSheet(false); switchTab('data');">
+                            <span class="util-icon gas"><span class="material-icons-round">local_fire_department</span></span>
+                            <strong>가스 (Gas)</strong>
+                            <span>소수점 자동 보정</span>
+                        </button>
+                        <button class="sheet-tile" onclick="toggleOcrSheet(false); switchTab('data');">
+                            <span class="util-icon water"><span class="material-icons-round">water_drop</span></span>
+                            <strong>수도 (Wasser)</strong>
+                            <span>Haus / Blau / Rot</span>
+                        </button>
+                        <button class="sheet-tile" onclick="toggleOcrSheet(false); switchTab('settings');">
+                            <span class="util-icon" style="background:#f1f5f9; color:#334155;"><span class="material-icons-round">description</span></span>
+                            <strong>계약 · Tarif 수정</strong>
+                            <span>회사명/계약량 설정</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 2024 readings (from app.js) to derive last year's water consumption as baseline target
+        const prevYearReadings = [
+            { date: "2023-12", wasser_haus: 649.071 },
+            { date: "2024-1", wasser_haus: 658.118 },
+            { date: "2024-2", wasser_haus: 666.380 },
+            { date: "2024-3", wasser_haus: 676.088 },
+            { date: "2024-4", wasser_haus: 687.270 },
+            { date: "2024-5", wasser_haus: 701.125 },
+            { date: "2024-6", wasser_haus: 715.510 },
+            { date: "2024-7", wasser_haus: 726.361 },
+            { date: "2024-8", wasser_haus: 741.056 },
+            { date: "2024-9", wasser_haus: 749.520 },
+            { date: "2024-10", wasser_haus: 757.291 },
+            { date: "2024-11", wasser_haus: 766.452 },
+            { date: "2024-12", wasser_haus: 774.965 }
+        ];
+
+        const prevYearWaterYtd = [];
+        let accPrevWater = 0;
+        for (let i = 1; i < prevYearReadings.length; i++) {
+            accPrevWater = +(accPrevWater + (prevYearReadings[i].wasser_haus - prevYearReadings[i - 1].wasser_haus)).toFixed(1);
+            prevYearWaterYtd.push(accPrevWater);
+        }
+        const LAST_YEAR_WATER_TOTAL = prevYearWaterYtd[prevYearWaterYtd.length - 1]; // 125.9 m³
+
+        const sampleReadings = [
+            { date: "2024-12", wasser_haus: 774.965, praxis_blau: 2.259, praxis_rot: 1.706, strom_haus: 81308.2, strom_praxis: 62800.7, gas: 21919.296 },
+            { date: "2025-1", wasser_haus: 783.562, praxis_blau: 2.290, praxis_rot: 1.745, strom_haus: 81577.6, strom_praxis: 63065.7, gas: 22288.583 },
+            { date: "2025-2", wasser_haus: 792.930, praxis_blau: 2.321, praxis_rot: 1.783, strom_haus: 81853.4, strom_praxis: 63273.7, gas: 22606.353 },
+            { date: "2025-3", wasser_haus: 802.215, praxis_blau: 2.353, praxis_rot: 1.821, strom_haus: 82128.8, strom_praxis: 63484.2, gas: 22839.467 },
+            { date: "2025-4", wasser_haus: 811.620, praxis_blau: 2.385, praxis_rot: 1.859, strom_haus: 82402.0, strom_praxis: 63692.0, gas: 22976.979 },
+            { date: "2025-5", wasser_haus: 822.462, praxis_blau: 2.433, praxis_rot: 1.902, strom_haus: 82646.2, strom_praxis: 63931.1, gas: 23022.006 },
+            { date: "2025-6", wasser_haus: 833.582, praxis_blau: 2.531, praxis_rot: 1.967, strom_haus: 82959.0, strom_praxis: 64188.7, gas: 23055.267 },
+            { date: "2025-7", wasser_haus: 845.839, praxis_blau: 2.622, praxis_rot: 2.033, strom_haus: 83225.6, strom_praxis: 64431.6, gas: 23088.528 },
+            { date: "2025-8", wasser_haus: 858.096, praxis_blau: 2.713, praxis_rot: 2.099, strom_haus: 83491.2, strom_praxis: 64674.5, gas: 23121.789 },
+            { date: "2025-9", wasser_haus: 870.354, praxis_blau: 2.805, praxis_rot: 2.164, strom_haus: 83756.8, strom_praxis: 64917.4, gas: 23155.050 },
+            { date: "2025-10", wasser_haus: 882.611, praxis_blau: 2.896, praxis_rot: 2.230, strom_haus: 84022.5, strom_praxis: 65160.3, gas: 23463.404 },
+            { date: "2025-11", wasser_haus: 894.869, praxis_blau: 2.987, praxis_rot: 2.296, strom_haus: 84287.6, strom_praxis: 65402.2, gas: 23771.759 },
+            { date: "2025-12", wasser_haus: 907.126, praxis_blau: 3.079, praxis_rot: 2.362, strom_haus: 84552.7, strom_praxis: 65644.1, gas: 24080.113 }
+        ];
+
+        const monthly = [];
+        let ytdHaus = 0, ytdPraxis = 0, ytdWater = 0, ytdGas = 0;
+        for (let i = 1; i < sampleReadings.length; i++) {
+            const p = sampleReadings[i - 1], c = sampleReadings[i];
+            const eHaus = +(c.strom_haus - p.strom_haus).toFixed(1);
+            const ePraxis = +(c.strom_praxis - p.strom_praxis).toFixed(1);
+            const water = +(c.wasser_haus - p.wasser_haus).toFixed(2);
+            const gas = +(c.gas - p.gas).toFixed(2);
+            ytdHaus = +(ytdHaus + eHaus).toFixed(1);
+            ytdPraxis = +(ytdPraxis + ePraxis).toFixed(1);
+            ytdWater = +(ytdWater + water).toFixed(1);
+            ytdGas = +(ytdGas + gas).toFixed(1);
+
+            monthly.push({
+                date: c.date,
+                monthNum: i,
+                elecHaus: eHaus,
+                elecPraxis: ePraxis,
+                elecTotal: +(eHaus + ePraxis).toFixed(1),
+                water,
+                waterBlau: +(c.praxis_blau - p.praxis_blau).toFixed(3),
+                waterRot: +(c.praxis_rot - p.praxis_rot).toFixed(3),
+                gas,
+                ytdHaus,
+                ytdPraxis,
+                ytdElecTotal: +(ytdHaus + ytdPraxis).toFixed(1),
+                ytdWater,
+                ytdGas
+            });
+        }
+
+        const state = {
+            monthIndex: monthly.length - 1, // 2025-12
+            heroUtility: 'electricity',
+            chartType: 'electricity',
+            chartMode: 'cumulative',
+            contracts: {
+                elec: { provider: 'Vattenfall Europe', tarif: 'Natur12 Strom', cap: 3500, scope: 'haus', abschlag: 95 },
+                gas: { provider: 'GASAG', tarif: 'Erdgas Fix 12', cap: 2500, abschlag: 180 },
+                water: { provider: 'Berliner Wasserbetriebe', tarif: 'Standardtarif', cap: LAST_YEAR_WATER_TOTAL, abschlag: 55 }
+            }
+        };
+
+        let chartObj = null;
+
+        function renderSparkline(svgId, values, color) {
+            const svg = document.getElementById(svgId);
+            const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+            const pts = values.map((v, idx) => {
+                const x = (idx / (values.length - 1)) * 68 + 2;
+                const y = 26 - ((v - min) / span) * 20;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+            const last = pts[pts.length - 1].split(',');
+            svg.innerHTML = `
+                <polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}" />
+                <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="${color}" />
+            `;
+        }
+
+        function setDelta(el, curVal, prevVal) {
+            const pct = prevVal ? ((curVal - prevVal) / prevVal) * 100 : 0;
+            const up = pct > 0.05;
+            const arrow = up ? '▲' : (pct < -0.05 ? '▼' : '•');
+            el.textContent = `${arrow} ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+            el.className = `delta-pill ${up ? 'up' : 'down'}`;
+        }
+
+        function renderDashboard() {
+            const cur = monthly[state.monthIndex];
+            const prev = monthly[Math.max(0, state.monthIndex - 1)];
+            const cfgE = state.contracts.elec;
+            const cfgG = state.contracts.gas;
+            const cfgW = state.contracts.water;
+
+            document.getElementById('selectedMonthLabel').textContent = cur.date;
+
+            // Hero Annual Monitor (Electricity / Gas / Water)
+            const isHausOnly = cfgE.scope === 'haus';
+            const ytdElec = isHausOnly ? cur.ytdHaus : cur.ytdElecTotal;
+            const monthElec = isHausOnly ? cur.elecHaus : cur.elecTotal;
+            const prevElec = isHausOnly ? prev.elecHaus : prev.elecTotal;
+
+            const heroUtil = state.heroUtility;
+            const isGasHero = heroUtil === 'gas';
+            const isWaterHero = heroUtil === 'water';
+
+            const heroCard = document.getElementById('heroCard');
+            heroCard.classList.toggle('gas-theme', isGasHero);
+            heroCard.classList.toggle('water-theme', isWaterHero);
+            document.getElementById('heroTabElec').classList.toggle('active', heroUtil === 'electricity');
+            document.getElementById('heroTabGas').classList.toggle('active', isGasHero);
+            document.getElementById('heroTabWater').classList.toggle('active', isWaterHero);
+
+            const heroCfg = isGasHero ? cfgG : (isWaterHero ? cfgW : cfgE);
+            const heroYtd = isGasHero ? cur.ytdGas : (isWaterHero ? cur.ytdWater : ytdElec);
+            const heroUnit = (isGasHero || isWaterHero) ? 'm³' : 'kWh';
+            const heroScopeNote = isWaterHero
+                ? '전년(2024) 연간 실적 목표 기준'
+                : (isGasHero ? '난방/온수 계량기 누적' : (isHausOnly ? 'Haus 기준' : 'Haus+Praxis 합산'));
+
+            const utilIcon = document.getElementById('heroUtilIcon');
+            utilIcon.textContent = isWaterHero ? 'water_drop' : (isGasHero ? 'local_fire_department' : 'bolt');
+            utilIcon.style.color = isWaterHero ? '#38bdf8' : (isGasHero ? '#fb7185' : '#fbbf24');
+
+            const pctUsed = (heroYtd / heroCfg.cap) * 100;
+            const prevWaterSameMonth = prevYearWaterYtd[cur.monthNum - 1];
+            const pacePct = isWaterHero
+                ? (prevWaterSameMonth / heroCfg.cap) * 100
+                : (cur.monthNum / 12) * 100;
+
+            const remain = heroCfg.cap - heroYtd;
+            const projectedYear = (heroYtd / cur.monthNum) * 12;
+
+            document.getElementById('heroProvider').textContent = heroCfg.provider;
+            document.getElementById('heroTarif').textContent = heroCfg.tarif;
+            document.getElementById('heroYtdValue').textContent = `${heroYtd.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${heroUnit}`;
+            document.getElementById('heroContractCap').textContent = isWaterHero
+                ? `/ ${heroCfg.cap.toLocaleString()} ${heroUnit} (전년 목표)`
+                : `/ ${heroCfg.cap.toLocaleString()} ${heroUnit} 계약`;
+            document.getElementById('heroCaption').textContent =
+                `2025년 ${cur.monthNum}월 누적 (${heroScopeNote}) · 월 선납금 €${heroCfg.abschlag}`;
+
+            document.getElementById('heroPctLabel').textContent = isWaterHero
+                ? `전년 총량 대비 ${pctUsed.toFixed(1)}% 사용`
+                : `계약 대비 ${pctUsed.toFixed(1)}% 사용`;
+            document.getElementById('heroPaceTargetLabel').textContent = isWaterHero
+                ? `작년 ${cur.monthNum}월 동기 ${pacePct.toFixed(1)}% (${prevWaterSameMonth} m³)`
+                : `${cur.monthNum}월 기준 표준 ${pacePct.toFixed(1)}%`;
+            document.getElementById('paceMarkerText').textContent = isWaterHero
+                ? '▲ 작년 동기 누적선'
+                : '▲ 경과 기간 적정선';
+            document.getElementById('contractMinLabel').textContent = `0 ${heroUnit}`;
+            document.getElementById('contractMaxLabel').textContent = `${heroCfg.cap.toLocaleString()} ${heroUnit}`;
+
+            const fill = document.getElementById('heroBarFill');
+            fill.style.width = `${Math.min(100, pctUsed)}%`;
+            document.getElementById('heroPaceMarker').style.left = `${Math.min(100, pacePct)}%`;
+
+            const paceBadge = document.getElementById('heroPaceBadge');
+            if (pctUsed > 100) {
+                paceBadge.className = 'pace-badge danger';
+                paceBadge.textContent = isWaterHero ? '전년 실적 초과' : '계약량 초과';
+                fill.style.background = 'linear-gradient(90deg, #f59e0b, #ef4444)';
+            } else if (pctUsed > pacePct + 4) {
+                paceBadge.className = 'pace-badge warn';
+                paceBadge.textContent = isWaterHero ? '전년보다 빠름' : '사용 빠름';
+                fill.style.background = 'linear-gradient(90deg, #fbbf24, #f97316)';
+            } else {
+                paceBadge.className = 'pace-badge ok';
+                paceBadge.textContent = isWaterHero ? '전년 대비 절약' : '적정 페이스';
+                fill.style.background = isWaterHero
+                    ? 'linear-gradient(90deg, #0ea5e9, #38bdf8)'
+                    : (isGasHero
+                        ? 'linear-gradient(90deg, #fb7185, #f59e0b)'
+                        : 'linear-gradient(90deg, #38bdf8, #34d399)');
+            }
+
+            if (isWaterHero) {
+                const yoyDiff = heroYtd - prevWaterSameMonth;
+                document.getElementById('heroStat1Label').textContent = '작년 총량 대비';
+                document.getElementById('heroRemaining').textContent =
+                    remain >= 0 ? `${remain.toFixed(1)} m³ 여유` : `${Math.abs(remain).toFixed(1)} m³ 초과`;
+                document.getElementById('heroStat2Label').textContent = '작년 동기 대비';
+                document.getElementById('heroProjected').textContent =
+                    `${yoyDiff >= 0 ? '+' : ''}${yoyDiff.toFixed(1)} m³`;
+                document.getElementById('heroStat3Label').textContent = '절약 목표 판정';
+                document.getElementById('heroSettlement').textContent =
+                    yoyDiff <= 0 ? '목표 달성 (절약)' : '전년보다 증가';
+            } else {
+                document.getElementById('heroStat1Label').textContent = '잔여 계약량';
+                document.getElementById('heroRemaining').textContent =
+                    remain >= 0 ? `${remain.toFixed(1)} ${heroUnit}` : `${Math.abs(remain).toFixed(1)} 초과`;
+                document.getElementById('heroStat2Label').textContent = '연말 예상 (페이스)';
+                document.getElementById('heroProjected').textContent = `${Math.round(projectedYear).toLocaleString()} ${heroUnit}`;
+                document.getElementById('heroStat3Label').textContent = '정산 예측';
+                document.getElementById('heroSettlement').textContent =
+                    projectedYear <= heroCfg.cap ? '환급(Guthaben) 예상' : '추가납부 주의';
+            }
+
+            // Bento Cards
+            document.getElementById('cardElecProvider').textContent = cfgE.provider;
+            document.getElementById('cardElecTarif').textContent = `전기 · ${cfgE.tarif} · 월 €${cfgE.abschlag}`;
+            document.getElementById('elecMonthVal').textContent = monthElec.toFixed(1);
+            document.querySelector('#view-dashboard .metric-unit').textContent =
+                isHausOnly ? 'kWh (당월 Haus)' : 'kWh (당월 합계)';
+            document.getElementById('elecYtdSub').textContent =
+                `Haus 누적 ${cur.ytdHaus.toLocaleString()} kWh · Praxis 누적 ${cur.ytdPraxis.toLocaleString()} kWh`;
+            document.getElementById('elecHausPill').textContent = `Haus 당월 ${cur.elecHaus} kWh`;
+            document.getElementById('elecPraxisPill').textContent = `Praxis 당월 ${cur.elecPraxis} kWh`;
+            setDelta(document.getElementById('elecDelta'), monthElec, prevElec);
+
+            // Gas
+            document.getElementById('cardGasProvider').textContent = cfgG.provider;
+            document.getElementById('cardGasTarif').textContent = cfgG.tarif;
+            document.getElementById('gasMonthVal').textContent = cur.gas.toFixed(1);
+            document.getElementById('gasYtdSub').textContent = `연간 누적 ${cur.ytdGas.toLocaleString()} / ${cfgG.cap.toLocaleString()} m³`;
+            document.getElementById('gasYtdBar').style.width = `${Math.min(100, (cur.ytdGas / cfgG.cap) * 100)}%`;
+            document.getElementById('gasAbschlagPill').textContent = `월 Abschlag €${cfgG.abschlag}`;
+            setDelta(document.getElementById('gasDelta'), cur.gas, prev.gas);
+
+            // Water
+            document.getElementById('cardWaterProvider').textContent = cfgW.provider.length > 14 ? 'BWB (수도)' : cfgW.provider;
+            document.getElementById('cardWaterTarif').textContent = cfgW.tarif;
+            document.getElementById('waterMonthVal').textContent = cur.water.toFixed(1);
+            document.getElementById('waterYtdSub').textContent = `연간 누적 ${cur.ytdWater.toLocaleString()} / ${cfgW.cap.toLocaleString()} m³ (전년)`;
+            document.getElementById('waterYtdBar').style.width = `${Math.min(100, (cur.ytdWater / cfgW.cap) * 100)}%`;
+            document.getElementById('waterSubPill').textContent = `Blau ${cur.waterBlau} · Rot ${cur.waterRot}`;
+            setDelta(document.getElementById('waterDelta'), cur.water, prev.water);
+
+            // Sparklines
+            const slice = monthly.slice(Math.max(0, state.monthIndex - 5), state.monthIndex + 1);
+            renderSparkline('sparkElec', slice.map(d => isHausOnly ? d.elecHaus : d.elecTotal), '#f59e0b');
+            renderSparkline('sparkGas', slice.map(d => d.gas), '#ef4444');
+            renderSparkline('sparkWater', slice.map(d => d.water), '#0ea5e9');
+
+            // Provider Directory
+            document.getElementById('dirElecName').textContent = `${cfgE.provider} · ${cfgE.tarif}`;
+            document.getElementById('dirElecDetail').textContent = `계약 ${cfgE.cap.toLocaleString()} kWh/년 · 누적 ${ytdElec.toLocaleString()} kWh`;
+            document.getElementById('dirElecAbschlag').textContent = `€ ${cfgE.abschlag} / 월`;
+
+            document.getElementById('dirGasName').textContent = `${cfgG.provider} · ${cfgG.tarif}`;
+            document.getElementById('dirGasDetail').textContent = `기준 ${cfgG.cap.toLocaleString()} m³/년 · 누적 ${cur.ytdGas.toLocaleString()} m³`;
+            document.getElementById('dirGasAbschlag').textContent = `€ ${cfgG.abschlag} / 월`;
+
+            document.getElementById('dirWaterName').textContent = `${cfgW.provider} · ${cfgW.tarif}`;
+            document.getElementById('dirWaterDetail').textContent = `전년 목표 ${cfgW.cap.toLocaleString()} m³/년 · 누적 ${cur.ytdWater.toLocaleString()} m³`;
+            document.getElementById('dirWaterAbschlag').textContent = `€ ${cfgW.abschlag} / 월`;
+
+            // Haus vs Praxis Ratio
+            const totalYtdE = cur.ytdHaus + cur.ytdPraxis;
+            const hPct = (cur.ytdHaus / totalYtdE) * 100;
+            document.getElementById('ratioHeaderSub').textContent = `총 ${totalYtdE.toLocaleString()} kWh`;
+            document.getElementById('segHaus').style.width = `${hPct}%`;
+            document.getElementById('segPraxis').style.width = `${100 - hPct}%`;
+            document.getElementById('legendHaus').textContent = `Haus ${hPct.toFixed(1)}% (${cur.ytdHaus.toLocaleString()} kWh)`;
+            document.getElementById('legendPraxis').textContent = `Praxis ${(100 - hPct).toFixed(1)}% (${cur.ytdPraxis.toLocaleString()} kWh)`;
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('bentoChart').getContext('2d');
+            if (chartObj) chartObj.destroy();
+
+            const labels = monthly.map(d => `${d.monthNum}월`);
+            const isCum = state.chartMode === 'cumulative';
+            const isHausOnly = state.contracts.elec.scope === 'haus';
+
+            let series = [], cap = 3500, unit = 'kWh', color = '#f59e0b';
+            if (state.chartType === 'electricity') {
+                cap = state.contracts.elec.cap;
+                unit = 'kWh';
+                color = '#f59e0b';
+                series = monthly.map(d => isCum
+                    ? (isHausOnly ? d.ytdHaus : d.ytdElecTotal)
+                    : (isHausOnly ? d.elecHaus : d.elecTotal));
+            } else if (state.chartType === 'gas') {
+                cap = state.contracts.gas.cap;
+                unit = 'm³';
+                color = '#ef4444';
+                series = monthly.map(d => isCum ? d.ytdGas : d.gas);
+            } else {
+                cap = state.contracts.water.cap;
+                unit = 'm³';
+                color = '#0ea5e9';
+                series = monthly.map(d => isCum ? d.ytdWater : d.water);
+            }
+
+            const ytdFinal = series[series.length - 1];
+            const monthlySum = state.chartType === 'electricity'
+                ? monthly[monthly.length - 1][isHausOnly ? 'ytdHaus' : 'ytdElecTotal']
+                : (state.chartType === 'gas' ? monthly[monthly.length - 1].ytdGas : monthly[monthly.length - 1].ytdWater);
+            const diff = cap - monthlySum;
+
+            document.getElementById('kpiSum').textContent = `${monthlySum.toLocaleString()} ${unit}`;
+            document.getElementById('kpiContract').textContent = `${cap.toLocaleString()} ${unit}`;
+            document.getElementById('kpiRemain').textContent =
+                diff >= 0 ? `${diff.toFixed(1)} ${unit} 여유` : `${Math.abs(diff).toFixed(1)} ${unit} 초과`;
+
+            const datasets = isCum
+                ? [
+                    {
+                        type: 'line',
+                        label: '연간 누적 사용량',
+                        data: series,
+                        borderColor: color,
+                        backgroundColor: color + '26',
+                        fill: true,
+                        tension: 0.25,
+                        borderWidth: 2.5,
+                        pointRadius: 3
+                    },
+                    {
+                        type: 'line',
+                        label: state.chartType === 'water'
+                            ? `전년(2024) 동기 누적 (${cap.toLocaleString()} ${unit})`
+                            : `적정 페이스 (${cap.toLocaleString()} ${unit})`,
+                        data: state.chartType === 'water'
+                            ? prevYearWaterYtd
+                            : labels.map((_, idx) => +((cap / 12) * (idx + 1)).toFixed(1)),
+                        borderColor: '#10b981',
+                        borderDash: [5, 5],
+                        borderWidth: 1.5,
+                        pointRadius: 0
+                    },
+                    {
+                        type: 'line',
+                        label: state.chartType === 'water' ? '전년 총 사용량 목표' : '계약 한도',
+                        data: labels.map(() => cap),
+                        borderColor: '#0f172a',
+                        borderDash: [3, 3],
+                        borderWidth: 1.5,
+                        pointRadius: 0
+                    }
+                ]
+                : [
+                    {
+                        type: 'bar',
+                        label: '월별 사용량',
+                        data: series,
+                        backgroundColor: color + 'cc',
+                        borderRadius: 7,
+                        barPercentage: 0.62
+                    },
+                    {
+                        type: 'line',
+                        label: '계약 월 평균 기준',
+                        data: labels.map(() => +(cap / 12).toFixed(1)),
+                        borderColor: '#10b981',
+                        borderDash: [5, 5],
+                        borderWidth: 1.5,
+                        pointRadius: 0
+                    }
+                ];
+
+            chartObj = new Chart(ctx, {
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } }
+                    }
+                }
+            });
+        }
+
+        function renderTimeline() {
+            const list = document.getElementById('timelineList');
+            const cfgE = state.contracts.elec;
+            const isHausOnly = cfgE.scope === 'haus';
+
+            list.innerHTML = [...monthly].reverse().map(item => {
+                const ytdE = isHausOnly ? item.ytdHaus : item.ytdElecTotal;
+                const pct = ((ytdE / cfgE.cap) * 100).toFixed(1);
+                return `
+                    <div class="month-card">
+                        <div class="month-card-top">
+                            <span class="month-name">
+                                <span class="status-dot"></span>
+                                ${item.date}
+                            </span>
+                            <span style="font-size:12px; font-weight:700; color:var(--primary);">전기 누적 ${pct}%</span>
+                        </div>
+                        <div class="month-metrics">
+                            <div class="m-cell">
+                                <div class="m-cell-label"><span class="legend-dot" style="background:var(--elec)"></span>전기</div>
+                                <div class="m-cell-val">${isHausOnly ? item.elecHaus : item.elecTotal} kWh</div>
+                                <div class="m-cell-sub">누적 ${ytdE} kWh</div>
+                            </div>
+                            <div class="m-cell">
+                                <div class="m-cell-label"><span class="legend-dot" style="background:var(--gas)"></span>가스</div>
+                                <div class="m-cell-val">${item.gas} m³</div>
+                                <div class="m-cell-sub">누적 ${item.ytdGas} m³</div>
+                            </div>
+                            <div class="m-cell">
+                                <div class="m-cell-label"><span class="legend-dot" style="background:var(--water)"></span>수도</div>
+                                <div class="m-cell-val">${item.water} m³</div>
+                                <div class="m-cell-sub">누적 ${item.ytdWater} m³</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchTab(viewName, btn) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            else document.querySelector(`.nav-btn[data-view="${viewName}"]`)?.classList.add('active');
+
+            const titles = {
+                dashboard: '연간 사용량 & 계약',
+                charts: '계약 누적 추이',
+                data: '검침 기록',
+                settings: '공급사 · 계약 설정'
+            };
+            document.getElementById('headerTitle').textContent = titles[viewName];
+            if (viewName === 'charts') renderChart();
+        }
+
+        function openChartFor(type) {
+            switchTab('charts');
+            setChartType(type, document.querySelector(`#view-charts .chip-btn[data-type="${type}"]`));
+        }
+
+        function setChartType(type, btn) {
+            state.chartType = type;
+            document.querySelectorAll('#view-charts .chip-btn').forEach(c => c.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderChart();
+        }
+
+        function setChartMode(mode) {
+            state.chartMode = mode;
+            document.getElementById('modeCumBtn').classList.toggle('active', mode === 'cumulative');
+            document.getElementById('modeMonthBtn').classList.toggle('active', mode === 'monthly');
+            renderChart();
+        }
+
+        function setHeroUtility(util) {
+            state.heroUtility = util;
+            renderDashboard();
+        }
+
+        function cycleMonth() {
+            state.monthIndex = state.monthIndex > 0 ? state.monthIndex - 1 : monthly.length - 1;
+            renderAll();
+        }
+
+        function updateSettings() {
+            state.contracts.elec.provider = document.getElementById('inElecProvider').value || '전기 회사';
+            state.contracts.elec.tarif = document.getElementById('inElecTarif').value || '기본 Tarif';
+            state.contracts.elec.cap = parseFloat(document.getElementById('inElecContract').value) || 3500;
+            state.contracts.elec.scope = document.getElementById('inElecScope').value;
+            state.contracts.elec.abschlag = parseFloat(document.getElementById('inElecAbschlag').value) || 0;
+
+            state.contracts.gas.provider = document.getElementById('inGasProvider').value || '가스 회사';
+            state.contracts.gas.tarif = document.getElementById('inGasTarif').value || '기본 Tarif';
+            state.contracts.gas.cap = parseFloat(document.getElementById('inGasContract').value) || 2500;
+            state.contracts.gas.abschlag = parseFloat(document.getElementById('inGasAbschlag').value) || 0;
+
+            state.contracts.water.provider = document.getElementById('inWaterProvider').value || '수도 회사';
+            state.contracts.water.tarif = document.getElementById('inWaterTarif').value || '기본 Tarif';
+            state.contracts.water.cap = LAST_YEAR_WATER_TOTAL;
+            state.contracts.water.abschlag = parseFloat(document.getElementById('inWaterAbschlag').value) || 0;
+
+            renderAll();
+        }
+
+        function setViewport(mode) {
+            document.getElementById('appShell').classList.toggle('wide-mode', mode === 'wide');
+            document.getElementById('btnPhoneView').classList.toggle('active', mode === 'phone');
+            document.getElementById('btnWideView').classList.toggle('active', mode === 'wide');
+        }
+
+        function toggleOcrSheet(open) {
+            document.getElementById('ocrSheet').classList.toggle('open', open);
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderTimeline();
+            if (document.getElementById('view-charts').classList.contains('active')) renderChart();
+        }
+
+        renderAll();
+    </script>
+</body>
+
+</html>

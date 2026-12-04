@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공과금 매니저 · 다크 Eco Cockpit UI 미리보기</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-stage: #060a14;
+            --bg-app: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #162032;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-border-strong: rgba(255, 255, 255, 0.14);
+
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+
+            --eco: #34d399;
+            --eco-glow: rgba(52, 211, 153, 0.22);
+            --water: #38bdf8;
+            --water-glow: rgba(56, 189, 248, 0.22);
+            --elec: #fbbf24;
+            --elec-glow: rgba(251, 191, 36, 0.22);
+            --gas: #fb7185;
+            --gas-glow: rgba(251, 113, 133, 0.22);
+            --warn: #f97316;
+
+            --radius-xl: 22px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(circle at top, #131c31 0%, var(--bg-stage) 70%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Preview Toolbar */
+        .preview-toolbar {
+            width: 100%;
+            max-width: 1000px;
+            margin: 14px auto 10px;
+            padding: 10px 16px;
+            background: rgba(30, 41, 59, 0.72);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border-strong);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .preview-badge {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .preview-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--eco);
+            box-shadow: 0 0 12px var(--eco);
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .seg-btn {
+            border: 1px solid var(--glass-border);
+            background: rgba(15, 23, 42, 0.6);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .seg-btn.active {
+            background: var(--eco);
+            color: #052e16;
+            border-color: var(--eco);
+        }
+
+        /* Device Stage */
+        .device-stage {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 8px 16px 24px;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 404px;
+            height: 816px;
+            max-height: calc(100vh - 96px);
+            background: var(--bg-app);
+            border-radius: 38px;
+            border: 6px solid #1e293b;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 0 0 1px var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            transition: max-width 0.25s ease, border-radius 0.25s ease;
+        }
+
+        .app-shell.wide-mode {
+            max-width: 1000px;
+            border-radius: 24px;
+            border: 1px solid var(--glass-border-strong);
+        }
+
+        @media (max-width: 520px) {
+            .preview-toolbar { display: none; }
+            .device-stage { padding: 0; }
+            .app-shell {
+                max-width: 100%;
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+        }
+
+        /* Top Bar */
+        .top-bar {
+            padding: 16px 18px 10px;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .top-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .cockpit-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--eco);
+        }
+
+        .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--eco);
+            box-shadow: 0 0 8px var(--eco);
+        }
+
+        .top-title {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .month-pill {
+            background: var(--surface);
+            border: 1px solid var(--glass-border-strong);
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 6px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+
+        .circle-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--glass-border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Scroll Area */
+        .main-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px 94px;
+        }
+
+        .main-scroll::-webkit-scrollbar { width: 5px; }
+        .main-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 99px;
+        }
+
+        .view { display: none; }
+        .view.active {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cockpit Hero Telemetry Card */
+        .cockpit-hero {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid var(--glass-border-strong);
+            border-radius: var(--radius-xl);
+            padding: 18px;
+            margin-bottom: 12px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        .cockpit-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.14), transparent 55%);
+            pointer-events: none;
+        }
+
+        .hero-grid {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .hero-kicker {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .hero-cost {
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 8px;
+        }
+
+        .delta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+        }
+
+        .delta-chip.up {
+            background: rgba(251, 113, 133, 0.16);
+            color: #fda4af;
+            border: 1px solid rgba(251, 113, 133, 0.3);
+        }
+
+        .delta-chip.down {
+            background: rgba(52, 211, 153, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+
+        /* Radial Gauge */
+        .gauge-wrap {
+            width: 96px;
+            height: 96px;
+            position: relative;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-svg {
+            width: 96px;
+            height: 96px;
+            transform: rotate(-90deg);
+        }
+
+        .gauge-center {
+            position: absolute;
+            text-align: center;
+        }
+
+        .gauge-pct {
+            font-size: 16px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .gauge-lbl {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .hero-footer-strip {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--glass-border);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .mini-stat span {
+            display: block;
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .mini-stat strong {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Spike Warning Banner */
+        .spike-alert {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: rgba(249, 115, 22, 0.12);
+            border: 1px solid rgba(249, 115, 22, 0.45);
+            color: #fed7aa;
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .spike-alert.visible {
+            display: flex;
+        }
+
+        /* Utility Cockpit Cards */
+        .cockpit-cards {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .wide-mode .cockpit-cards {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .u-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.15s;
+        }
+
+        .u-card:hover {
+            transform: translateY(-1px);
+            border-color: var(--glass-border-strong);
+        }
+
+        .u-card.alert-border {
+            border-color: rgba(251, 113, 133, 0.65);
+            box-shadow: 0 0 18px rgba(251, 113, 133, 0.14);
+        }
+
+        .u-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .u-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .u-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .u-icon.elec { background: var(--elec-glow); color: var(--elec); }
+        .u-icon.water { background: var(--water-glow); color: var(--water); }
+        .u-icon.gas { background: var(--gas-glow); color: var(--gas); }
+
+        .u-body {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .u-val {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .u-unit {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-left: 3px;
+        }
+
+        .u-cost {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .u-bar-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .u-bar-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .u-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.07);
+            overflow: hidden;
+        }
+
+        .u-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        /* Haus vs Praxis Telemetry Panel */
+        .panel-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .panel-head h3 {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .panel-head span {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .split-bar {
+            height: 10px;
+            border-radius: 999px;
+            overflow: hidden;
+            display: flex;
+            gap: 2px;
+            background: rgba(255, 255, 255, 0.06);
+            margin-bottom: 8px;
+        }
+
+        .split-legend {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Charts View */
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .chip-strip {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+        }
+
+        .chip-btn {
+            border: 1px solid var(--glass-border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .chip-btn.active {
+            background: var(--eco);
+            color: #052e16;
+            border-color: var(--eco);
+        }
+
+        .toggle-pill {
+            display: inline-flex;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 999px;
+            padding: 3px;
+        }
+
+        .toggle-pill button {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .toggle-pill button.active {
+            background: rgba(255, 255, 255, 0.14);
+            color: var(--text-primary);
+        }
+
+        .chart-panel {
+            background: var(--surface);
+            border: 1px solid var(--glass-border-strong);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            height: 300px;
+            margin-bottom: 12px;
+        }
+
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .kpi-box {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+        }
+
+        .kpi-box span {
+            display: block;
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .kpi-box strong {
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        /* Data View */
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .log-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 13px 14px;
+        }
+
+        .log-card.has-spike {
+            border-color: rgba(249, 115, 22, 0.55);
+        }
+
+        .log-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .log-date {
+            font-size: 14px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .log-cells {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .log-cell {
+            background: var(--surface-2);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 8px;
+        }
+
+        .log-cell span {
+            display: block;
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-bottom: 3px;
+        }
+
+        .log-cell strong {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* Settings View */
+        .setting-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .setting-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .setting-label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .setting-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .dark-input {
+            width: 104px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border-strong);
+            background: var(--bg-app);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 74px;
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(16px);
+            border-top: 1px solid var(--glass-border);
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            align-items: center;
+            padding: 0 8px 8px;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-family: inherit;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .nav-btn.active {
+            color: var(--eco);
+        }
+
+        .nav-btn .material-icons-round {
+            font-size: 22px;
+        }
+
+        .scan-wrap {
+            display: flex;
+            justify-content: center;
+            margin-top: -22px;
+        }
+
+        .scan-btn {
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            border: 1px solid rgba(52, 211, 153, 0.5);
+            background: linear-gradient(135deg, #10b981, #0ea5e9);
+            color: #042f2e;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.7);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: flex-end;
+            padding: 12px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .sheet {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--glass-border-strong);
+            border-radius: 22px;
+            padding: 18px;
+        }
+
+        .sheet-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .sheet-tile {
+            background: var(--surface-2);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 12px;
+            color: var(--text-primary);
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .sheet-tile strong {
+            display: block;
+            font-size: 13px;
+            margin: 6px 0 2px;
+        }
+
+        .sheet-tile span {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="preview-toolbar">
+        <div class="preview-badge">
+            <span class="dot"></span>
+            <span>디자인 시안 B · 다크 Eco Cockpit (2025-10 선택 시 가스 급증 경고 확인 가능)</span>
+        </div>
+        <div class="toolbar-actions">
+            <button class="seg-btn active" id="btnPhone" onclick="setViewport('phone')">
+                <span class="material-icons-round" style="font-size:15px;">smartphone</span> 모바일
+            </button>
+            <button class="seg-btn" id="btnWide" onclick="setViewport('wide')">
+                <span class="material-icons-round" style="font-size:15px;">desktop_windows</span> 넓은 화면
+            </button>
+            <button class="seg-btn active" id="btnEur" onclick="setCurrency('EUR')">€ 유로</button>
+            <button class="seg-btn" id="btnKrw" onclick="setCurrency('KRW')">₩ 원화</button>
+        </div>
+    </div>
+
+    <div class="device-stage">
+        <div class="app-shell" id="appShell">
+            <!-- Header -->
+            <header class="top-bar">
+                <div class="top-title-group">
+                    <span class="cockpit-status"><span class="pulse-dot"></span>ECO TELEMETRY LIVE</span>
+                    <h1 class="top-title" id="headerTitle">에너지 콕핏</h1>
+                </div>
+                <div class="top-actions">
+                    <button class="month-pill" onclick="cycleMonth()" title="클릭해 이전/다음 월 비교">
+                        <span id="monthLabel">2025-12</span>
+                        <span class="material-icons-round" style="font-size:16px;">swap_vert</span>
+                    </button>
+                    <button class="circle-btn" onclick="renderAll()">
+                        <span class="material-icons-round" style="font-size:18px;">refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="main-scroll">
+                <!-- 1. DASHBOARD -->
+                <section id="view-dashboard" class="view active">
+                    <div class="cockpit-hero">
+                        <div class="hero-grid">
+                            <div>
+                                <div class="hero-kicker" id="heroKicker">2025년 12월 총 에너지 비용</div>
+                                <p class="hero-cost" id="heroTotal">€ 583.48</p>
+                                <span class="delta-chip" id="heroDelta">• 0.0% 전월 대비</span>
+                            </div>
+                            <div class="gauge-wrap">
+                                <svg class="gauge-svg" viewBox="0 0 96 96">
+                                    <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
+                                    <circle id="budgetArc" cx="48" cy="48" r="38" fill="none" stroke="#34d399" stroke-width="8"
+                                        stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="40" />
+                                </svg>
+                                <div class="gauge-center">
+                                    <div class="gauge-pct" id="gaugePct">85%</div>
+                                    <div class="gauge-lbl">예산 소진</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hero-footer-strip">
+                            <div class="mini-stat">
+                                <span>전기 비중</span>
+                                <strong id="shareElec">30%</strong>
+                            </div>
+                            <div class="mini-stat">
+                                <span>수도 비중</span>
+                                <strong id="shareWater">9%</strong>
+                            </div>
+                            <div class="mini-stat">
+                                <span>가스 비중</span>
+                                <strong id="shareGas">61%</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="spike-alert" id="spikeAlert">
+                        <span class="material-icons-round" style="color:var(--warn);">warning_amber</span>
+                        <span id="spikeText">전월 대비 사용량이 15% 이상 급증한 항목이 있습니다.</span>
+                    </div>
+
+                    <div class="cockpit-cards">
+                        <!-- Electricity -->
+                        <div class="u-card" id="cardElec" onclick="openChart('electricity')">
+                            <div class="u-top">
+                                <span class="u-title">
+                                    <span class="u-icon elec"><span class="material-icons-round" style="font-size:17px;">bolt</span></span>
+                                    전기 (Strom)
+                                </span>
+                                <span class="delta-chip" id="elecDelta">0.0%</span>
+                            </div>
+                            <div class="u-body">
+                                <div>
+                                    <div class="u-val"><span id="elecVal">507.0</span><span class="u-unit">kWh</span></div>
+                                    <div class="u-cost" id="elecCost">€ 177.45</div>
+                                </div>
+                                <svg width="74" height="30" id="sparkElec" viewBox="0 0 74 30"></svg>
+                            </div>
+                            <div class="u-bar-wrap">
+                                <div class="u-bar-meta">
+                                    <span id="elecSplitMeta">Haus 265.1 · Praxis 241.9</span>
+                                    <span id="elecAvgMeta">연평균 대비 --</span>
+                                </div>
+                                <div class="u-track">
+                                    <div class="u-fill" id="elecBar" style="width: 65%; background: var(--elec);"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Water -->
+                        <div class="u-card" id="cardWater" onclick="openChart('water')">
+                            <div class="u-top">
+                                <span class="u-title">
+                                    <span class="u-icon water"><span class="material-icons-round" style="font-size:17px;">water_drop</span></span>
+                                    수도 (Wasser)
+                                </span>
+                                <span class="delta-chip" id="waterDelta">0.0%</span>
+                            </div>
+                            <div class="u-body">
+                                <div>
+                                    <div class="u-val"><span id="waterVal">12.3</span><span class="u-unit">m³</span></div>
+                                    <div class="u-cost" id="waterCost">€ 51.66</div>
+                                </div>
+                                <svg width="74" height="30" id="sparkWater" viewBox="0 0 74 30"></svg>
+                            </div>
+                            <div class="u-bar-wrap">
+                                <div class="u-bar-meta">
+                                    <span id="waterSplitMeta">Blau 0.09 · Rot 0.07</span>
+                                    <span id="waterAvgMeta">연평균 대비 --</span>
+                                </div>
+                                <div class="u-track">
+                                    <div class="u-fill" id="waterBar" style="width: 55%; background: var(--water);"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Gas -->
+                        <div class="u-card" id="cardGas" onclick="openChart('gas')">
+                            <div class="u-top">
+                                <span class="u-title">
+                                    <span class="u-icon gas"><span class="material-icons-round" style="font-size:17px;">local_fire_department</span></span>
+                                    가스 (Gas)
+                                </span>
+                                <span class="delta-chip" id="gasDelta">0.0%</span>
+                            </div>
+                            <div class="u-body">
+                                <div>
+                                    <div class="u-val"><span id="gasVal">308.4</span><span class="u-unit">m³</span></div>
+                                    <div class="u-cost" id="gasCost">€ 354.66</div>
+                                </div>
+                                <svg width="74" height="30" id="sparkGas" viewBox="0 0 74 30"></svg>
+                            </div>
+                            <div class="u-bar-wrap">
+                                <div class="u-bar-meta">
+                                    <span>난방 계량기 (Header)</span>
+                                    <span id="gasAvgMeta">연평균 대비 --</span>
+                                </div>
+                                <div class="u-track">
+                                    <div class="u-fill" id="gasBar" style="width: 80%; background: var(--gas);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Haus vs Praxis Ratio -->
+                    <div class="panel-card">
+                        <div class="panel-head">
+                            <h3>Haus vs Praxis 전력 부하 밸런스</h3>
+                            <span id="balanceTotal">총 507.0 kWh</span>
+                        </div>
+                        <div class="split-bar">
+                            <div id="segHaus" style="width: 52%; background: #38bdf8;"></div>
+                            <div id="segPraxis" style="width: 48%; background: #fbbf24;"></div>
+                        </div>
+                        <div class="split-legend">
+                            <span id="legHaus">Haus 52.3%</span>
+                            <span id="legPraxis">Praxis 47.7%</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. CHARTS -->
+                <section id="view-charts" class="view">
+                    <div class="controls-bar">
+                        <div class="chip-strip">
+                            <button class="chip-btn active" data-type="electricity" onclick="setChartType('electricity', this)">전기</button>
+                            <button class="chip-btn" data-type="water" onclick="setChartType('water', this)">수도</button>
+                            <button class="chip-btn" data-type="gas" onclick="setChartType('gas', this)">가스</button>
+                        </div>
+                        <div class="toggle-pill">
+                            <button class="active" id="btnUsage" onclick="setMetric('usage')">사용량</button>
+                            <button id="btnCost" onclick="setMetric('cost')">비용</button>
+                        </div>
+                    </div>
+
+                    <div class="chart-panel">
+                        <canvas id="cockpitChart"></canvas>
+                    </div>
+
+                    <div class="kpi-row">
+                        <div class="kpi-box">
+                            <span>2025 월 평균</span>
+                            <strong id="kpiAvg">--</strong>
+                        </div>
+                        <div class="kpi-box">
+                            <span>전년 동월 대비</span>
+                            <strong id="kpiYoY">--</strong>
+                        </div>
+                        <div class="kpi-box">
+                            <span>연간 합계</span>
+                            <strong id="kpiSum">--</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. DATA -->
+                <section id="view-data" class="view">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:12px; color:var(--text-secondary);">2025년 검침 로그 (급증 월 주황 테두리 표시)</span>
+                    </div>
+                    <div class="log-list" id="logList"></div>
+                </section>
+
+                <!-- 4. SETTINGS -->
+                <section id="view-settings" class="view">
+                    <div class="setting-card">
+                        <div class="panel-head" style="margin-bottom:4px;">
+                            <h3>콕핏 단가 · 경고 기준 설정</h3>
+                            <span>실시간 반영</span>
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">전기 단가 (kWh당)</div>
+                                <div class="setting-hint">EUR 기준</div>
+                            </div>
+                            <input class="dark-input" type="number" step="0.01" id="inElec" value="0.35" oninput="updateConfig()">
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">수도 단가 (m³당)</div>
+                                <div class="setting-hint">상하수도 포함</div>
+                            </div>
+                            <input class="dark-input" type="number" step="0.1" id="inWater" value="4.20" oninput="updateConfig()">
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">가스 단가 (m³당)</div>
+                                <div class="setting-hint">EUR 기준</div>
+                            </div>
+                            <input class="dark-input" type="number" step="0.05" id="inGas" value="1.15" oninput="updateConfig()">
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">월 목표 예산</div>
+                                <div class="setting-hint">원형 게이지 기준</div>
+                            </div>
+                            <input class="dark-input" type="number" step="10" id="inBudget" value="600" oninput="updateConfig()">
+                        </div>
+                        <div class="setting-row">
+                            <div>
+                                <div class="setting-label">급증 경고 임계치 (%)</div>
+                                <div class="setting-hint">전월 대비 초과 시 하이라이트</div>
+                            </div>
+                            <input class="dark-input" type="number" step="5" id="inSpike" value="15" oninput="updateConfig()">
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Bottom Nav -->
+            <nav class="bottom-nav">
+                <button class="nav-btn active" data-view="dashboard" onclick="switchTab('dashboard', this)">
+                    <span class="material-icons-round">speed</span>
+                    <span>콕핏</span>
+                </button>
+                <button class="nav-btn" data-view="charts" onclick="switchTab('charts', this)">
+                    <span class="material-icons-round">analytics</span>
+                    <span>복합차트</span>
+                </button>
+                <div class="scan-wrap">
+                    <button class="scan-btn" title="OCR 스캔" onclick="toggleSheet(true)">
+                        <span class="material-icons-round">document_scanner</span>
+                    </button>
+                </div>
+                <button class="nav-btn" data-view="data" onclick="switchTab('data', this)">
+                    <span class="material-icons-round">view_agenda</span>
+                    <span>로그</span>
+                </button>
+                <button class="nav-btn" data-view="settings" onclick="switchTab('settings', this)">
+                    <span class="material-icons-round">tune</span>
+                    <span>설정</span>
+                </button>
+            </nav>
+
+            <!-- Quick Scan Sheet -->
+            <div class="modal-backdrop" id="ocrModal" onclick="if(event.target===this) toggleSheet(false)">
+                <div class="sheet">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:15px;">계량기 OCR 스캔</strong>
+                        <button class="circle-btn" onclick="toggleSheet(false)">
+                            <span class="material-icons-round" style="font-size:18px;">close</span>
+                        </button>
+                    </div>
+                    <div class="sheet-grid">
+                        <button class="sheet-tile" onclick="toggleSheet(false); switchTab('data');">
+                            <span class="u-icon elec"><span class="material-icons-round">bolt</span></span>
+                            <strong>전기 스캔</strong>
+                            <span>Haus / Praxis</span>
+                        </button>
+                        <button class="sheet-tile" onclick="toggleSheet(false); switchTab('data');">
+                            <span class="u-icon water"><span class="material-icons-round">water_drop</span></span>
+                            <strong>수도 스캔</strong>
+                            <span>Haus / Blau / Rot</span>
+                        </button>
+                        <button class="sheet-tile" onclick="toggleSheet(false); switchTab('data');">
+                            <span class="u-icon gas"><span class="material-icons-round">local_fire_department</span></span>
+                            <strong>가스 스캔</strong>
+                            <span>소수점 자동 인식</span>
+                        </button>
+                        <button class="sheet-tile" onclick="toggleSheet(false); switchTab('data');">
+                            <span class="u-icon" style="background:rgba(255,255,255,0.08); color:#e2e8f0;"><span class="material-icons-round">edit</span></span>
+                            <strong>수동 입력</strong>
+                            <span>직접 수치 기입</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 2024 + 2025 real readings from app.js to compute both 2025 usage & YoY comparison
+        const raw2024 = [
+            { date: "2023-12", wasser_haus: 649.071, strom_haus: 77508.4, strom_praxis: 59378.1, gas: 20059 },
+            { date: "2024-1", wasser_haus: 658.118, strom_haus: 77805.1, strom_praxis: 59616.4, gas: 20261 },
+            { date: "2024-2", wasser_haus: 666.380, strom_haus: 78248.6, strom_praxis: 59918.7, gas: 20455 },
+            { date: "2024-3", wasser_haus: 676.088, strom_haus: 78583.5, strom_praxis: 60232.8, gas: 20686.08 },
+            { date: "2024-4", wasser_haus: 687.270, strom_haus: 78913.4, strom_praxis: 60592.0, gas: 20793.06 },
+            { date: "2024-5", wasser_haus: 701.125, strom_haus: 79222.2, strom_praxis: 60927.9, gas: 20831.35 },
+            { date: "2024-6", wasser_haus: 715.510, strom_haus: 79535.2, strom_praxis: 61253.9, gas: 20838.38 },
+            { date: "2024-7", wasser_haus: 726.361, strom_haus: 79812.8, strom_praxis: 61505.3, gas: 20842.98 },
+            { date: "2024-8", wasser_haus: 741.056, strom_haus: 80165.7, strom_praxis: 61833.2, gas: 20853.30 },
+            { date: "2024-9", wasser_haus: 749.520, strom_haus: 80447.1, strom_praxis: 62058.4, gas: 20880.598 },
+            { date: "2024-10", wasser_haus: 757.291, strom_haus: 80721.5, strom_praxis: 62291.6, gas: 21105.158 },
+            { date: "2024-11", wasser_haus: 766.452, strom_haus: 81010.5, strom_praxis: 62518.3, gas: 21464.382 },
+            { date: "2024-12", wasser_haus: 774.965, strom_haus: 81308.2, strom_praxis: 62800.7, gas: 21919.296 }
+        ];
+
+        const raw2025 = [
+            { date: "2024-12", wasser_haus: 774.965, praxis_blau: 2.259, praxis_rot: 1.706, strom_haus: 81308.2, strom_praxis: 62800.7, gas: 21919.296 },
+            { date: "2025-1", wasser_haus: 783.562, praxis_blau: 2.290, praxis_rot: 1.745, strom_haus: 81577.6, strom_praxis: 63065.7, gas: 22288.583 },
+            { date: "2025-2", wasser_haus: 792.930, praxis_blau: 2.321, praxis_rot: 1.783, strom_haus: 81853.4, strom_praxis: 63273.7, gas: 22606.353 },
+            { date: "2025-3", wasser_haus: 802.215, praxis_blau: 2.353, praxis_rot: 1.821, strom_haus: 82128.8, strom_praxis: 63484.2, gas: 22839.467 },
+            { date: "2025-4", wasser_haus: 811.620, praxis_blau: 2.385, praxis_rot: 1.859, strom_haus: 82402.0, strom_praxis: 63692.0, gas: 22976.979 },
+            { date: "2025-5", wasser_haus: 822.462, praxis_blau: 2.433, praxis_rot: 1.902, strom_haus: 82646.2, strom_praxis: 63931.1, gas: 23022.006 },
+            { date: "2025-6", wasser_haus: 833.582, praxis_blau: 2.531, praxis_rot: 1.967, strom_haus: 82959.0, strom_praxis: 64188.7, gas: 23055.267 },
+            { date: "2025-7", wasser_haus: 845.839, praxis_blau: 2.622, praxis_rot: 2.033, strom_haus: 83225.6, strom_praxis: 64431.6, gas: 23088.528 },
+            { date: "2025-8", wasser_haus: 858.096, praxis_blau: 2.713, praxis_rot: 2.099, strom_haus: 83491.2, strom_praxis: 64674.5, gas: 23121.789 },
+            { date: "2025-9", wasser_haus: 870.354, praxis_blau: 2.805, praxis_rot: 2.164, strom_haus: 83756.8, strom_praxis: 64917.4, gas: 23155.050 },
+            { date: "2025-10", wasser_haus: 882.611, praxis_blau: 2.896, praxis_rot: 2.230, strom_haus: 84022.5, strom_praxis: 65160.3, gas: 23463.404 },
+            { date: "2025-11", wasser_haus: 894.869, praxis_blau: 2.987, praxis_rot: 2.296, strom_haus: 84287.6, strom_praxis: 65402.2, gas: 23771.759 },
+            { date: "2025-12", wasser_haus: 907.126, praxis_blau: 3.079, praxis_rot: 2.362, strom_haus: 84552.7, strom_praxis: 65644.1, gas: 24080.113 }
+        ];
+
+        const diff = (arr) => {
+            const out = [];
+            for (let i = 1; i < arr.length; i++) {
+                const p = arr[i - 1], c = arr[i];
+                out.push({
+                    date: c.date,
+                    water: +(c.wasser_haus - p.wasser_haus).toFixed(2),
+                    blau: c.praxis_blau != null ? +(c.praxis_blau - p.praxis_blau).toFixed(3) : 0,
+                    rot: c.praxis_rot != null ? +(c.praxis_rot - p.praxis_rot).toFixed(3) : 0,
+                    elecHaus: +(c.strom_haus - p.strom_haus).toFixed(1),
+                    elecPraxis: +(c.strom_praxis - p.strom_praxis).toFixed(1),
+                    elec: +((c.strom_haus - p.strom_haus) + (c.strom_praxis - p.strom_praxis)).toFixed(1),
+                    gas: +(c.gas - p.gas).toFixed(2)
+                });
+            }
+            return out;
+        };
+
+        const usage2024 = diff(raw2024);
+        const usage2025 = diff(raw2025);
+
+        const state = {
+            currency: 'EUR',
+            idx: usage2025.length - 1,
+            chartType: 'electricity',
+            metric: 'usage',
+            rates: { elec: 0.35, water: 4.20, gas: 1.15, budget: 600, spike: 15 }
+        };
+
+        let chartObj = null;
+
+        function fmtMoney(eur) {
+            if (state.currency === 'KRW') {
+                return `₩ ${Math.round(eur * 1480).toLocaleString('ko-KR')}`;
+            }
+            return `€ ${eur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        function costOf(row) {
+            const elec = row.elec * state.rates.elec;
+            const water = row.water * state.rates.water;
+            const gas = row.gas * state.rates.gas;
+            return { elec, water, gas, total: elec + water + gas };
+        }
+
+        function spark(id, arr, color) {
+            const svg = document.getElementById(id);
+            const min = Math.min(...arr), max = Math.max(...arr), span = max - min || 1;
+            const pts = arr.map((v, i) => {
+                const x = (i / (arr.length - 1)) * 70 + 2;
+                const y = 26 - ((v - min) / span) * 20;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+            const last = pts[pts.length - 1].split(',');
+            svg.innerHTML = `
+                <polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}" />
+                <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="${color}" />
+            `;
+        }
+
+        function applyDelta(el, pct) {
+            const up = pct > 0.05;
+            const arrow = up ? '▲' : (pct < -0.05 ? '▼' : '•');
+            el.textContent = `${arrow} ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+            el.className = `delta-chip ${up ? 'up' : 'down'}`;
+        }
+
+        function renderDashboard() {
+            const cur = usage2025[state.idx];
+            const prev = usage2025[Math.max(0, state.idx - 1)];
+            const cCost = costOf(cur);
+            const pCost = costOf(prev);
+
+            const [y, m] = cur.date.split('-');
+            document.getElementById('monthLabel').textContent = cur.date;
+            document.getElementById('heroKicker').textContent = `${y}년 ${m}월 총 에너지 비용`;
+            document.getElementById('heroTotal').textContent = fmtMoney(cCost.total);
+
+            const totalPct = pCost.total ? ((cCost.total - pCost.total) / pCost.total) * 100 : 0;
+            applyDelta(document.getElementById('heroDelta'), totalPct);
+
+            // Radial Gauge
+            const pct = Math.min(100, (cCost.total / state.rates.budget) * 100);
+            const circum = 238.76;
+            const arc = document.getElementById('budgetArc');
+            arc.style.strokeDashoffset = (circum * (1 - pct / 100)).toFixed(1);
+            arc.style.stroke = pct > 95 ? '#fb7185' : (pct > 80 ? '#fbbf24' : '#34d399');
+            document.getElementById('gaugePct').textContent = `${pct.toFixed(0)}%`;
+
+            // Cost Shares
+            document.getElementById('shareElec').textContent = `${((cCost.elec / cCost.total) * 100).toFixed(0)}%`;
+            document.getElementById('shareWater').textContent = `${((cCost.water / cCost.total) * 100).toFixed(0)}%`;
+            document.getElementById('shareGas').textContent = `${((cCost.gas / cCost.total) * 100).toFixed(0)}%`;
+
+            // Annual averages
+            const avg = (key) => usage2025.reduce((s, r) => s + r[key], 0) / usage2025.length;
+            const avgE = avg('elec'), avgW = avg('water'), avgG = avg('gas');
+
+            const pctE = ((cur.elec - prev.elec) / prev.elec) * 100;
+            const pctW = ((cur.water - prev.water) / prev.water) * 100;
+            const pctG = ((cur.gas - prev.gas) / prev.gas) * 100;
+
+            document.getElementById('elecVal').textContent = cur.elec.toFixed(1);
+            document.getElementById('elecCost').textContent = fmtMoney(cCost.elec);
+            document.getElementById('elecSplitMeta').textContent = `Haus ${cur.elecHaus} · Praxis ${cur.elecPraxis}`;
+            document.getElementById('elecAvgMeta').textContent = `평균 대비 ${((cur.elec / avgE - 1) * 100).toFixed(0)}%`;
+            document.getElementById('elecBar').style.width = `${Math.min(100, (cur.elec / (avgE * 1.4)) * 100)}%`;
+            applyDelta(document.getElementById('elecDelta'), pctE);
+
+            document.getElementById('waterVal').textContent = cur.water.toFixed(1);
+            document.getElementById('waterCost').textContent = fmtMoney(cCost.water);
+            document.getElementById('waterSplitMeta').textContent = `Blau ${cur.blau} · Rot ${cur.rot}`;
+            document.getElementById('waterAvgMeta').textContent = `평균 대비 ${((cur.water / avgW - 1) * 100).toFixed(0)}%`;
+            document.getElementById('waterBar').style.width = `${Math.min(100, (cur.water / (avgW * 1.4)) * 100)}%`;
+            applyDelta(document.getElementById('waterDelta'), pctW);
+
+            document.getElementById('gasVal').textContent = cur.gas.toFixed(1);
+            document.getElementById('gasCost').textContent = fmtMoney(cCost.gas);
+            document.getElementById('gasAvgMeta').textContent = `평균 대비 ${((cur.gas / avgG - 1) * 100).toFixed(0)}%`;
+            document.getElementById('gasBar').style.width = `${Math.min(100, (cur.gas / (avgG * 1.8)) * 100)}%`;
+            applyDelta(document.getElementById('gasDelta'), pctG);
+
+            // Spike highlight
+            const thr = state.rates.spike;
+            const spikes = [];
+            document.getElementById('cardElec').classList.toggle('alert-border', pctE >= thr);
+            document.getElementById('cardWater').classList.toggle('alert-border', pctW >= thr);
+            document.getElementById('cardGas').classList.toggle('alert-border', pctG >= thr);
+            if (pctE >= thr) spikes.push(`전기(+${pctE.toFixed(1)}%)`);
+            if (pctW >= thr) spikes.push(`수도(+${pctW.toFixed(1)}%)`);
+            if (pctG >= thr) spikes.push(`가스(+${pctG.toFixed(1)}%)`);
+
+            const alertEl = document.getElementById('spikeAlert');
+            if (spikes.length > 0 && state.idx > 0) {
+                alertEl.classList.add('visible');
+                document.getElementById('spikeText').textContent = `전월 대비 ${thr}% 이상 급증: ${spikes.join(', ')}`;
+            } else {
+                alertEl.classList.remove('visible');
+            }
+
+            // Sparklines
+            const slice = usage2025.slice(Math.max(0, state.idx - 5), state.idx + 1);
+            spark('sparkElec', slice.map(d => d.elec), '#fbbf24');
+            spark('sparkWater', slice.map(d => d.water), '#38bdf8');
+            spark('sparkGas', slice.map(d => d.gas), '#fb7185');
+
+            // Ratio bar
+            const hPct = (cur.elecHaus / cur.elec) * 100;
+            document.getElementById('balanceTotal').textContent = `총 ${cur.elec.toFixed(1)} kWh`;
+            document.getElementById('segHaus').style.width = `${hPct}%`;
+            document.getElementById('segPraxis').style.width = `${100 - hPct}%`;
+            document.getElementById('legHaus').textContent = `Haus ${hPct.toFixed(1)}% (${cur.elecHaus})`;
+            document.getElementById('legPraxis').textContent = `Praxis ${(100 - hPct).toFixed(1)}% (${cur.elecPraxis})`;
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('cockpitChart').getContext('2d');
+            if (chartObj) chartObj.destroy();
+
+            const labels = usage2025.map(d => d.date.replace('2025-', '') + '월');
+            const isCost = state.metric === 'cost';
+            const keyMap = { electricity: 'elec', water: 'water', gas: 'gas' };
+            const rateMap = { electricity: state.rates.elec, water: state.rates.water, gas: state.rates.gas };
+            const colorMap = { electricity: '#fbbf24', water: '#38bdf8', gas: '#fb7185' };
+            const unitMap = { electricity: 'kWh', water: 'm³', gas: 'm³' };
+
+            const k = keyMap[state.chartType];
+            const rate = rateMap[state.chartType];
+            const col = colorMap[state.chartType];
+            const mult = isCost ? (state.currency === 'KRW' ? rate * 1480 : rate) : 1;
+
+            const curSeries = usage2025.map(d => +(d[k] * mult).toFixed(1));
+            const prevSeries = usage2024.map(d => +(d[k] * mult).toFixed(1));
+            const avg = curSeries.reduce((a, b) => a + b, 0) / curSeries.length;
+            const prevSum = prevSeries.reduce((a, b) => a + b, 0);
+            const curSum = curSeries.reduce((a, b) => a + b, 0);
+            const yoy = prevSum ? ((curSum - prevSum) / prevSum) * 100 : 0;
+
+            const fmtVal = (v) => isCost
+                ? (state.currency === 'KRW' ? `₩${Math.round(v).toLocaleString()}` : `€${v.toFixed(0)}`)
+                : `${v.toFixed(1)} ${unitMap[state.chartType]}`;
+
+            document.getElementById('kpiAvg').textContent = fmtVal(avg);
+            document.getElementById('kpiYoY').textContent = `${yoy >= 0 ? '+' : ''}${yoy.toFixed(1)}%`;
+            document.getElementById('kpiSum').textContent = fmtVal(curSum);
+
+            chartObj = new Chart(ctx, {
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: '2025 실적',
+                            data: curSeries,
+                            backgroundColor: col + 'cc',
+                            borderRadius: 6,
+                            barPercentage: 0.62
+                        },
+                        {
+                            type: 'line',
+                            label: '2024 전년 동월',
+                            data: prevSeries,
+                            borderColor: '#94a3b8',
+                            borderWidth: 1.8,
+                            pointRadius: 2,
+                            tension: 0.25
+                        },
+                        {
+                            type: 'line',
+                            label: '2025 연평균',
+                            data: labels.map(() => +avg.toFixed(1)),
+                            borderColor: '#34d399',
+                            borderDash: [5, 5],
+                            borderWidth: 1.5,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 11 } }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#94a3b8', font: { size: 11 } },
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#94a3b8', font: { size: 11 } },
+                            grid: { color: 'rgba(255,255,255,0.06)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderLogs() {
+            const list = document.getElementById('logList');
+            const html = [...usage2025].map((item, idx) => {
+                const prev = usage2025[Math.max(0, idx - 1)];
+                const gasPct = idx > 0 && prev.gas ? ((item.gas - prev.gas) / prev.gas) * 100 : 0;
+                const spike = gasPct >= state.rates.spike;
+                const c = costOf(item);
+                return `
+                    <div class="log-card ${spike ? 'has-spike' : ''}">
+                        <div class="log-head">
+                            <span class="log-date">
+                                ${item.date}
+                                ${spike ? `<span class="delta-chip up">가스 +${gasPct.toFixed(0)}%</span>` : ''}
+                            </span>
+                            <strong style="color:var(--eco); font-size:13px;">${fmtMoney(c.total)}</strong>
+                        </div>
+                        <div class="log-cells">
+                            <div class="log-cell">
+                                <span>전기</span>
+                                <strong>${item.elec} kWh</strong>
+                            </div>
+                            <div class="log-cell">
+                                <span>수도</span>
+                                <strong>${item.water} m³</strong>
+                            </div>
+                            <div class="log-cell">
+                                <span>가스</span>
+                                <strong>${item.gas} m³</strong>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).reverse().join('');
+            list.innerHTML = html;
+        }
+
+        function switchTab(view, btn) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${view}`).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            else document.querySelector(`.nav-btn[data-view="${view}"]`)?.classList.add('active');
+
+            const titles = { dashboard: '에너지 콕핏', charts: '복합 비교 차트', data: '검침 로그', settings: '콕핏 설정' };
+            document.getElementById('headerTitle').textContent = titles[view];
+            if (view === 'charts') renderChart();
+        }
+
+        function openChart(type) {
+            switchTab('charts');
+            setChartType(type, document.querySelector(`#view-charts .chip-btn[data-type="${type}"]`));
+        }
+
+        function setChartType(type, btn) {
+            state.chartType = type;
+            document.querySelectorAll('#view-charts .chip-btn').forEach(c => c.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderChart();
+        }
+
+        function setMetric(metric) {
+            state.metric = metric;
+            document.getElementById('btnUsage').classList.toggle('active', metric === 'usage');
+            document.getElementById('btnCost').classList.toggle('active', metric === 'cost');
+            renderChart();
+        }
+
+        function cycleMonth() {
+            state.idx = state.idx > 0 ? state.idx - 1 : usage2025.length - 1;
+            renderDashboard();
+        }
+
+        function updateConfig() {
+            state.rates.elec = parseFloat(document.getElementById('inElec').value) || 0;
+            state.rates.water = parseFloat(document.getElementById('inWater').value) || 0;
+            state.rates.gas = parseFloat(document.getElementById('inGas').value) || 0;
+            state.rates.budget = parseFloat(document.getElementById('inBudget').value) || 1;
+            state.rates.spike = parseFloat(document.getElementById('inSpike').value) || 15;
+            renderAll();
+        }
+
+        function setViewport(mode) {
+            document.getElementById('appShell').classList.toggle('wide-mode', mode === 'wide');
+            document.getElementById('btnPhone').classList.toggle('active', mode === 'phone');
+            document.getElementById('btnWide').classList.toggle('active', mode === 'wide');
+        }
+
+        function setCurrency(cur) {
+            state.currency = cur;
+            document.getElementById('btnEur').classList.toggle('active', cur === 'EUR');
+            document.getElementById('btnKrw').classList.toggle('active', cur === 'KRW');
+            renderAll();
+        }
+
+        function toggleSheet(open) {
+            document.getElementById('ocrModal').classList.toggle('open', open);
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderLogs();
+            if (document.getElementById('view-charts').classList.contains('active')) renderChart();
+        }
+
+        renderAll();
+    </script>
+</body>
+
+</html>
